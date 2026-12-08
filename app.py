@@ -688,21 +688,6 @@ def render_tab_prediksi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean, 
         )
 
     st.write("")
-    bar = (
-        alt.Chart(chart_vals)
-        .mark_bar(cornerRadiusTopRight=7, cornerRadiusBottomRight=7)
-        .encode(
-            x=alt.X("nilai_pm25:Q", title="Konsentrasi PM2.5 (µg/m³)"),
-            y=alt.Y("Model:N", sort=None, title=""),
-            color=alt.Color("Warna:N", scale=None, legend=None),
-            tooltip=["Model", alt.Tooltip("nilai_pm25:Q", title="PM2.5 (µg/m³)", format=".2f")],
-        )
-        .properties(
-            height=190,
-            title="Posisi Hasil Prediksi terhadap Baku Mutu Harian (55 µg/m³) & Rata-rata Historis",
-        )
-    )
-    st.altair_chart(bar, use_container_width=True)
 
     with st.expander("Lihat Rincian Variabel yang Dipakai Model"):
         st.markdown(
@@ -1006,10 +991,6 @@ def render_tab_evaluasi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean):
                 "5-Fold CV Mean R²": metrics["rf_full"]["cv_mean"],
                 "5-Fold CV Std R²": metrics["rf_full"]["cv_std"],
                 "Recall >55": f"{bundle['recall_rf']:.1f}%",
-            },
-            {
-                "Model Evaluasi": "XGBoost Regressor",
-                ...
             },
         ]
     )
