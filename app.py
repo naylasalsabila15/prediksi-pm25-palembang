@@ -992,6 +992,18 @@ def render_tab_evaluasi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean):
                 "5-Fold CV Std R²": metrics["rf_full"]["cv_std"],
                 "Recall >55": f"{bundle['recall_rf']:.1f}%",
             },
+            {
+                "Model Evaluasi": "XGBoost Regressor",
+                "R² Train": metrics["xgb_full"]["train"]["R2"],
+                "R² Test": metrics["xgb_full"]["test"]["R2"],
+                "RMSE Test (µg/m³)": metrics["xgb_full"]["test"]["RMSE"],
+                "MAE Test (µg/m³)": metrics["xgb_full"]["test"]["MAE"],
+                "MAPE Test (%)": metrics["xgb_full"]["test"]["MAPE"],
+                "sMAPE Test (%)": metrics["xgb_full"]["test"]["sMAPE"],
+                "5-Fold CV Mean R²": metrics["xgb_full"]["cv_mean"],
+                "5-Fold CV Std R²": metrics["xgb_full"]["cv_std"],
+                "Recall >55": f"{bundle['recall_xgb']:.1f}%",
+            },
         ]
     )
     st.dataframe(df_eval.round(4), use_container_width=True, hide_index=True)
