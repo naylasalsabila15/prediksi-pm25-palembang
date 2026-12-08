@@ -555,10 +555,6 @@ def render_tab_prediksi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean, 
     is_full = mode_fitur.startswith("Dengan Riwayat")
 
     st.subheader("Simulasi Kondisi Cuaca Hari Ini")
-    st.caption(
-        "Cukup atur parameter cuaca utama di bawah ini. Seluruh variabel turunan "
-        "(vektor angin, siklus kalender, dan rata-rata 3–7 hari) diturunkan otomatis oleh sistem."
-    )
 
     col_in1, col_in2 = st.columns(2)
     with col_in1:
@@ -591,7 +587,14 @@ def render_tab_prediksi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean, 
         )
 
     with col_in2:
-        tgl_input = st.date_input("Tanggal Estimasi", value=p["tgl"], key=f"tgl_{p_name}")
+        tgl_input = st.date_input(
+            "Tanggal Simulasi (Pola Musim)",
+            value=p["tgl"],
+            min_value=date(2023, 10, 1),
+            max_value=date(2026, 9, 30),
+            key=f"tgl_{p_name}",
+            help="Tanggal hanya digunakan untuk membaca siklus musiman (bulan & hari dalam setahun), bukan forecasting jangka panjang.",
+        )
         kec_angin = st.slider(
             "Kecepatan Angin (km/jam)",
             1.0,
@@ -881,9 +884,7 @@ def render_tab_eda(df_clean: pd.DataFrame, df_feat_all: pd.DataFrame):
         st.subheader("5. Hubungan Bivariat Faktor Cuaca vs PM2.5")
         col_map = {
             "Curah Hujan Harian (mm/hari)": "curah_hujan_mm",
-            "Hujan Rata-7Hari (mm/hari)": "hujan_roll7",
             "Kelembapan Relatif (%)": "kelembapan_persen",
-            "Kelembapan Rata-3Hari (%)": "kelembapan_roll3",
             "Kecepatan Angin (km/jam)": "kecepatan_angin_kmh",
             "Arah Datangnya Angin (°)": "arah_angin_derajat",
             "Tekanan Permukaan (hPa)": "tekanan_hPa",
@@ -892,7 +893,7 @@ def render_tab_eda(df_clean: pd.DataFrame, df_feat_all: pd.DataFrame):
         var_choice = st.selectbox(
             "Pilih Variabel Cuaca untuk Dilihat Polanya",
             list(col_map.keys()),
-            index=1,
+            index=0,
         )
         chosen_col = col_map[var_choice]
         rho_val = float(df_feat_all[[chosen_col, "pm25"]].corr(method="spearman").iloc[0, 1])
@@ -990,49 +991,25 @@ def render_tab_evaluasi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean):
         )
         st.altair_chart(rmse_bar, use_container_width=True)
 
-    # Tabel lengkap (lebar penuh agar rapi dan tidak terpotong)
+    # Tabel Ringkasan Evaluasi Akhir (2 baris utama persis sesuai Tabel 3.4 notebook)
     st.markdown("#### Tabel Ringkasan Evaluasi Akhir")
     df_eval = pd.DataFrame(
         [
             {
-                "Model": "Random Forest (20 Fitur)",
+                "Model Evaluasi": "Random Forest Regressor",
                 "R² Train": metrics["rf_full"]["train"]["R2"],
                 "R² Test": metrics["rf_full"]["test"]["R2"],
-                "RMSE (µg/m³)": metrics["rf_full"]["test"]["RMSE"],
-                "MAE (µg/m³)": metrics["rf_full"]["test"]["MAE"],
-                "sMAPE (%)": metrics["rf_full"]["test"]["sMAPE"],
-                "5-Fold CV R²": f"{metrics['rf_full']['cv_mean']:.4f} ± {metrics['rf_full']['cv_std']:.4f}",
+                "RMSE Test (µg/m³)": metrics["rf_full"]["test"]["RMSE"],
+                "MAE Test (µg/m³)": metrics["rf_full"]["test"]["MAE"],
+                "MAPE Test (%)": metrics["rf_full"]["test"]["MAPE"],
+                "sMAPE Test (%)": metrics["rf_full"]["test"]["sMAPE"],
+                "5-Fold CV Mean R²": metrics["rf_full"]["cv_mean"],
+                "5-Fold CV Std R²": metrics["rf_full"]["cv_std"],
                 "Recall >55": f"{bundle['recall_rf']:.1f}%",
             },
             {
-                "Model": "XGBoost (20 Fitur)",
-                "R² Train": metrics["xgb_full"]["train"]["R2"],
-                "R² Test": metrics["xgb_full"]["test"]["R2"],
-                "RMSE (µg/m³)": metrics["xgb_full"]["test"]["RMSE"],
-                "MAE (µg/m³)": metrics["xgb_full"]["test"]["MAE"],
-                "sMAPE (%)": metrics["xgb_full"]["test"]["sMAPE"],
-                "5-Fold CV R²": f"{metrics['xgb_full']['cv_mean']:.4f} ± {metrics['xgb_full']['cv_std']:.4f}",
-                "Recall >55": f"{bundle['recall_xgb']:.1f}%",
-            },
-            {
-                "Model": "RF Cuaca Murni (13 Fitur)",
-                "R² Train": None,
-                "R² Test": metrics["rf_cuaca"]["R2"],
-                "RMSE (µg/m³)": metrics["rf_cuaca"]["RMSE"],
-                "MAE (µg/m³)": metrics["rf_cuaca"]["MAE"],
-                "sMAPE (%)": metrics["rf_cuaca"]["sMAPE"],
-                "5-Fold CV R²": "—",
-                "Recall >55": "—",
-            },
-            {
-                "Model": "XGBoost Cuaca Murni (13 Fitur)",
-                "R² Train": None,
-                "R² Test": metrics["xgb_cuaca"]["R2"],
-                "RMSE (µg/m³)": metrics["xgb_cuaca"]["RMSE"],
-                "MAE (µg/m³)": metrics["xgb_cuaca"]["MAE"],
-                "sMAPE (%)": metrics["xgb_cuaca"]["sMAPE"],
-                "5-Fold CV R²": "—",
-                "Recall >55": "—",
+                "Model Evaluasi": "XGBoost Regressor",
+                ...
             },
         ]
     )
@@ -1087,76 +1064,74 @@ def render_tab_evaluasi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean):
 
     st.divider()
     st.subheader("3. Evaluasi Akurasi pada Seluruh 219 Hari Data Uji: Aktual vs Prediksi")
-    df_tp = bundle["df_test_preds"]
-    c_sc1, c_sc2 = st.columns(2)
+    df_tp = bundle["df_test_preds"].copy()
+    df_tp["Status Baku Mutu"] = np.where(
+        df_tp["Aktual"] <= 55,
+        "Memenuhi Baku Mutu (≤ 55 µg/m³)",
+        "Melebihi Baku Mutu (> 55 µg/m³)",
+    )
 
-    with c_sc1:
-        algo_scat = st.radio(
-            "Pilih Model pada Scatter Plot",
-            ["Random Forest", "XGBoost"],
-            horizontal=True,
+    max_axis = float(
+        max(
+            df_tp["Aktual"].max(),
+            df_tp["Random Forest"].max(),
+            df_tp["XGBoost"].max(),
         )
-        st.markdown(f"**Sebaran Aktual vs Prediksi {algo_scat} (Garis Ideal 1:1)**")
-        max_axis = float(max(df_tp["Aktual"].max(), df_tp[algo_scat].max()) * 1.05)
-        diag = alt.Chart(pd.DataFrame({"x": [0, max_axis], "y": [0, max_axis]})).mark_line(
-            color="#64748b", strokeDash=[5, 4], strokeWidth=1.6
-        ).encode(x="x:Q", y="y:Q")
+        * 1.05
+    )
+    diag = (
+        alt.Chart(pd.DataFrame({"x": [0, max_axis], "y": [0, max_axis]}))
+        .mark_line(color="#64748b", strokeDash=[5, 4], strokeWidth=1.6)
+        .encode(x="x:Q", y="y:Q")
+    )
+
+    color_scale = alt.Scale(
+        domain=[
+            "Memenuhi Baku Mutu (≤ 55 µg/m³)",
+            "Melebihi Baku Mutu (> 55 µg/m³)",
+        ],
+        range=["#16a34a", "#ef4444"],
+    )
+
+    def buat_scatter(nama_model):
         scat = (
             alt.Chart(df_tp)
             .mark_circle(size=52, opacity=0.72)
             .encode(
-                x=alt.X("Aktual:Q", title="PM2.5 Aktual (µg/m³)", scale=alt.Scale(domain=[0, max_axis])),
-                y=alt.Y(f"{algo_scat}:Q", title=f"Prediksi {algo_scat} (µg/m³)", scale=alt.Scale(domain=[0, max_axis])),
+                x=alt.X(
+                    "Aktual:Q",
+                    title="PM2.5 Aktual (µg/m³)",
+                    scale=alt.Scale(domain=[0, max_axis]),
+                ),
+                y=alt.Y(
+                    f"{nama_model}:Q",
+                    title=f"Prediksi {nama_model} (µg/m³)",
+                    scale=alt.Scale(domain=[0, max_axis]),
+                ),
                 color=alt.Color(
-                    "Kategori:N",
-                    scale=alt.Scale(
-                        domain=["Aman (≤ 55 µg/m³)", "Sedang (55–100 µg/m³)", "Tinggi (> 100 µg/m³)"],
-                        range=["#16a34a", "#0284c7", "#ef4444"],
-                    ),
+                    "Status Baku Mutu:N",
+                    scale=color_scale,
                     legend=alt.Legend(orient="bottom", title=None),
                 ),
                 tooltip=[
                     alt.Tooltip("waktu:T", title="Tanggal"),
                     alt.Tooltip("Aktual:Q", format=".2f"),
-                    alt.Tooltip(f"{algo_scat}:Q", format=".2f"),
+                    alt.Tooltip(f"{nama_model}:Q", format=".2f"),
+                    alt.Tooltip("Status Baku Mutu:N"),
                 ],
             )
-            .properties(height=310)
+            .properties(height=340)
         )
-        st.altair_chart(scat + diag, use_container_width=True)
+        return scat + diag
+
+    c_sc1, c_sc2 = st.columns(2)
+    with c_sc1:
+        st.markdown("**Sebaran Aktual vs Prediksi Random Forest**")
+        st.altair_chart(buat_scatter("Random Forest"), use_container_width=True)
 
     with c_sc2:
-        st.markdown("**Profil Deret Waktu 219 Hari Uji: Aktual vs RF vs XGBoost**")
-        df_tp_long = df_tp.melt(
-            id_vars=["waktu"],
-            value_vars=["Aktual", "Random Forest", "XGBoost"],
-            var_name="Seri",
-            value_name="nilai_pm25",
-        )
-        line_test = (
-            alt.Chart(df_tp_long)
-            .mark_line(strokeWidth=1.7)
-            .encode(
-                x=alt.X("waktu:T", title="Tanggal Sampel Uji (Diurutkan 2023–2026)"),
-                y=alt.Y("nilai_pm25:Q", title="Konsentrasi PM2.5 (µg/m³)"),
-                color=alt.Color(
-                    "Seri:N",
-                    scale=alt.Scale(
-                        domain=["Aktual", "Random Forest", "XGBoost"],
-                        range=["#334155", "#0284c7", "#f59e0b"],
-                    ),
-                    legend=alt.Legend(orient="bottom", title=None),
-                ),
-                tooltip=[
-                    alt.Tooltip("waktu:T", title="Tanggal"),
-                    "Seri:N",
-                    alt.Tooltip("nilai_pm25:Q", title="PM2.5 (µg/m³)", format=".1f"),
-                ],
-            )
-            .properties(height=355)
-            .interactive()
-        )
-        st.altair_chart(line_test, use_container_width=True)
+        st.markdown("**Sebaran Aktual vs Prediksi XGBoost**")
+        st.altair_chart(buat_scatter("XGBoost"), use_container_width=True)
 
     st.divider()
     c_m1, c_m2 = st.columns(2)
@@ -1272,8 +1247,8 @@ def main():
             f"""
             <div class="kpi-card" style="border-top: 4px solid #f59e0b;">
                 <div class="kpi-label">Akurasi Jika Cuaca Saja (R²)</div>
-                <div class="kpi-value">{metrics['rf_cuaca']['R2']*100:.1f}%</div>
-                <div class="kpi-note">Tanpa data PM2.5 kemarin (RF {metrics['rf_cuaca']['R2']*100:.1f}% | XGB {metrics['xgb_cuaca']['R2']*100:.1f}%)</div>
+                <div class="kpi-value">{metrics['rf_cuaca']['R2']:.4f}</div>
+                <div class="kpi-note">Tanpa data PM2.5 kemarin (RF: {metrics['rf_cuaca']['R2']:.4f} | XGB: {metrics['xgb_cuaca']['R2']:.4f})</div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -1282,9 +1257,9 @@ def main():
         st.markdown(
             """
             <div class="kpi-card" style="border-top: 4px solid #38bdf8;">
-                <div class="kpi-label">Faktor Cuaca Terkuat</div>
-                <div class="kpi-value">Curah Hujan</div>
-                <div class="kpi-note">Diikuti Kelembapan (ρ = -0,478) &amp; Angin</div>
+                <div class="kpi-label">Fitur Cuaca Terkuat (Model)</div>
+                <div class="kpi-value">Kelembapan</div>
+                <div class="kpi-note">Kelembapan Rata-3Hari tertinggi di Feature Importance, diikuti Angin &amp; Hujan</div>
             </div>
             """,
             unsafe_allow_html=True,
