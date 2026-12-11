@@ -1221,7 +1221,7 @@ def main():
         st.markdown(
             f"""
             <div class="kpi-card" style="border-top: 4px solid #f59e0b;">
-                <div class="kpi-label">Akurasi Jika Cuaca Saja (R²)</div>
+                <div class="kpi-label">Akurasi Meteorologi Saja (R²)</div>
                 <div class="kpi-value">{metrics['rf_cuaca']['R2']:.4f}</div>
                 <div class="kpi-note">Tanpa data PM2.5 kemarin (RF: {metrics['rf_cuaca']['R2']:.4f} | XGB: {metrics['xgb_cuaca']['R2']:.4f})</div>
             </div>
@@ -1232,7 +1232,7 @@ def main():
         st.markdown(
             """
             <div class="kpi-card" style="border-top: 4px solid #38bdf8;">
-                <div class="kpi-label">Fitur Cuaca Terkuat (Model)</div>
+                <div class="kpi-label">Fitur Meteorologi Terkuat (Model)</div>
                 <div class="kpi-value">Kelembapan</div>
                 <div class="kpi-note">Kelembapan Rata-3Hari tertinggi di Feature Importance, diikuti Angin &amp; Hujan</div>
             </div>
@@ -1251,7 +1251,7 @@ def main():
             "Pilih Mode Pemodelan",
             [
                 "Dengan Riwayat PM2.5 (Akurasi Tertinggi)",
-                "Berdasarkan Cuaca Saja (Tanpa PM2.5 Kemarin)",
+                "Berdasarkan Faktor Meteorologi Saja (Tanpa PM2.5 Kemarin)",
             ],
             help="Pilih 'Dengan Riwayat PM2.5' untuk akurasi tertinggi, atau 'Berdasarkan Cuaca Saja' bila hanya memakai data cuaca.",
         )
