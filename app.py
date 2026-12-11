@@ -477,7 +477,7 @@ def _make_circle_polygon(center_lat: float, center_lon: float, radius_km: float 
 
 
 def build_palembang_map():
-    """Membangun peta pydeck bertema cerah dengan cakupan lingkaran dan pin ala Google Maps."""
+    """Membangun peta pydeck bertema cerah dengan pin lokasi ala Google Maps."""
     # Koordinat persis dari header NASA POWER data_meteorologi.csv: lat -2.99, lon 104.3481
     center_lat, center_lon = -2.99, 104.3481
     icon_spec = {
@@ -487,13 +487,6 @@ def build_palembang_map():
         "anchorX": 48,
         "anchorY": 114,
     }
-    circle_data = [
-        {
-            "nama": "Area Cakupan Wilayah Palembang & Grid MERRA-2 (Radius 28 km)",
-            "keterangan": "Pusat titik: -2,99°, 104,35° (elevasi 16,04 m dpl)",
-            "polygon": _make_circle_polygon(center_lat, center_lon, radius_km=28.0),
-        }
-    ]
     pin_data = [
         {
             "nama": "Pin Lokasi Penelitian Palembang (-2,99°, 104,35°)",
@@ -504,17 +497,6 @@ def build_palembang_map():
         }
     ]
 
-    coverage_circle = pdk.Layer(
-        "PolygonLayer",
-        data=circle_data,
-        get_polygon="polygon",
-        get_fill_color=[56, 189, 248, 55],
-        get_line_color=[2, 132, 199, 210],
-        stroked=True,
-        filled=True,
-        line_width_min_pixels=2,
-        pickable=True,
-    )
     anchor_dot = pdk.Layer(
         "ScatterplotLayer",
         data=[{"lon": center_lon, "lat": center_lat, "nama": "Titik Koordinat (-2,99°, 104,35°)", "keterangan": "Stasiun/Grid Penelitian"}],
@@ -540,7 +522,7 @@ def build_palembang_map():
         pickable=True,
     )
     return pdk.Deck(
-        layers=[coverage_circle, anchor_dot, pin_layer],
+        layers=[anchor_dot, pin_layer],
         initial_view_state=pdk.ViewState(
             latitude=-2.99, longitude=104.35, zoom=9.2, pitch=0
         ),
@@ -554,7 +536,7 @@ def render_tab_prediksi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean, 
     metrics = meta["metrics"]
     is_full = mode_fitur.startswith("Dengan Riwayat")
 
-    st.subheader("Simulasi Kondisi Cuaca Hari Ini")
+    st.subheader("Simulasi Faktor Meteorologi Hari Ini")
 
     col_in1, col_in2 = st.columns(2)
     with col_in1:
@@ -1012,7 +994,7 @@ def render_tab_evaluasi(rf_full, xgb_full, rf_cuaca, xgb_cuaca, meta, df_clean):
     )
 
     st.divider()
-    st.subheader("2. Fitur yang Paling Berpengaruh (Feature Importance)")
+    st.subheader("2. Feature Importance")
     mode_imp = st.radio(
         "Tampilkan Pengaruh Fitur untuk:",
         [
@@ -1274,14 +1256,7 @@ def main():
             help="Pilih 'Dengan Riwayat PM2.5' untuk akurasi tertinggi, atau 'Berdasarkan Cuaca Saja' bila hanya memakai data cuaca.",
         )
 
-        pilihan_algo = st.selectbox(
-            "Algoritma yang Ditampilkan",
-            [
-                "Bandingkan Keduanya (RF vs XGBoost)",
-                "Random Forest Regressor saja",
-                "XGBoost Regressor saja",
-            ],
-        )
+        pilihan_algo = "Bandingkan Keduanya (RF vs XGBoost)"
 
         st.divider()
         st.subheader("Contoh Skenario Cuaca")
